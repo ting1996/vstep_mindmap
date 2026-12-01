@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    name: Unit, E2E & Acceptance Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run automated test suite
+        run: node tests/run-all-tests.js
+
+  lint-and-validate:
+    name: Validate Scripts & Static Assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Python syntax
+        run: python -m py_compile tts_server.py
+
+      - name: Validate Linux startup script syntax
+        run: bash -n server.sh
+
+      - name: Verify required web assets exist
+        run: |
+          test -f index.html
+          test -f css/styles.css
+          test -f js/app.js
+          test -f LICENSE
+          test -f README.md

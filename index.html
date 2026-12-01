@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f4f6fb" />
+  <meta name="description" content="Interactive English Learning & VSTEP Mind Map Platform — Learn vocabulary visually in context with audio pronunciation, flashcards, quizzes, and spaced repetition." />
+  <title>VSTEP & English MindMap Studio · Visual Vocabulary, Flashcards & SRS</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- ====================================================================
+       Top Toolbar
+       ==================================================================== -->
+  <header class="topbar" role="banner">
+    <div class="brand-area">
+      <button type="button" class="btn btn-icon" id="toggleSidebarBtn" title="Toggle Topics Sidebar" aria-label="Toggle Topics Sidebar">☰</button>
+      <div class="brand-logo" aria-hidden="true">✳</div>
+      <div class="brand-text">
+        <span class="brand-title">VSTEP MindMap Studio</span>
+        <span class="brand-subtitle">Visual English · Context · SRS</span>
+      </div>
+    </div>
+
+    <!-- Main Mode Switcher -->
+    <nav class="mode-nav" aria-label="Learning Modes">
+      <button type="button" class="mode-btn active" data-nav-view="mindmap">
+        <span>🗺️ Mind Map</span>
+      </button>
+      <button type="button" class="mode-btn" data-nav-view="flashcards">
+        <span>🗂️ Flashcards</span>
+      </button>
+      <button type="button" class="mode-btn" data-nav-view="quiz">
+        <span>🎯 Quiz</span>
+      </button>
+      <button type="button" class="mode-btn" data-nav-view="shadowing">
+        <span>🎧 Shadowing & Dictation</span>
+      </button>
+      <button type="button" class="mode-btn" data-nav-view="srs">
+        <span>🧠 Spaced Repetition</span>
+        <span class="badge-count" id="navDueBadge" style="display:none">0</span>
+      </button>
+      <button type="button" class="mode-btn" data-nav-view="outlines">
+        <span>📝 Outlines</span>
+      </button>
+      <button type="button" class="mode-btn" data-nav-view="plan">
+        <span>📅 14-Day Plan</span>
+      </button>
+    </nav>
+
+    <!-- Search, Export, Theme & Inspector Controls -->
+    <div class="topbar-tools">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="globalSearchInput"
+          class="search-input"
+          placeholder="Search words, VI, topics (Ctrl+K)…"
+          aria-label="Search vocabulary and topics"
+          autocomplete="off"
+        />
+        <button type="button" class="search-clear" id="searchClearBtn" aria-label="Clear search">×</button>
+        <div class="search-dropdown" id="searchDropdown" role="listbox" aria-label="Search results"></div>
+      </div>
+
+      <button type="button" class="btn btn-sm" id="exportJsonBtn" title="Export Mind Maps & Progress as JSON">⬇ JSON</button>
+      <button type="button" class="btn btn-sm" id="importJsonBtn" title="Import JSON Backup">⬆ Import</button>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
+      <button type="button" class="btn btn-sm" id="exportPngBtn" title="Export Mind Map as PNG Image">🖼 PNG</button>
+      <button type="button" class="btn btn-sm" id="exportPdfBtn" title="Export Mind Map & Vocabulary Table as PDF">📄 PDF</button>
+      <button type="button" class="btn btn-sm" id="resetStarterBtn" title="Restore Starter VSTEP Mind Maps">↺ Reset</button>
+      <button type="button" class="btn btn-sm" id="themeToggleBtn" aria-pressed="false" title="Toggle Light / Dark Theme">☾ Dark</button>
+      <button type="button" class="btn btn-icon" id="toggleInspectorBtn" title="Toggle Vocabulary Detail Panel" aria-label="Toggle Vocabulary Detail Panel">◨</button>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       Main 3-Column Workspace
+       ==================================================================== -->
+  <div class="workspace">
+
+    <!-- Left Sidebar: Topics & Navigation -->
+    <aside class="sidebar-left" id="leftSidebar" aria-label="Topics and Navigation">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Mind Map Topics</span>
+        <div style="display:flex;gap:4px">
+          <button type="button" class="btn btn-sm" id="newTopicBtn" title="Create a new Mind Map topic">＋ Topic</button>
+          <button type="button" class="btn btn-sm btn-primary" id="openAiGeneratorBtn" title="Generate or enrich topic by CEFR level">✨ Builder</button>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="topic-section-label">
+          <span>Vocabulary Mind Maps</span>
+        </div>
+        <div class="topic-list" id="vocabTopicList"></div>
+
+        <div class="topic-section-label" style="margin-top:10px">
+          <span>VSTEP Exam Strategy Maps</span>
+        </div>
+        <div class="topic-list" id="strategyTopicList"></div>
+      </div>
+
+      <div class="sidebar-footer" id="sidebarProgressSummary"></div>
+    </aside>
+
+    <!-- Center Stage -->
+    <main class="center-stage" role="main">
+
+      <!-- View 1: Interactive Mind Map Canvas -->
+      <section id="mindmapStageView" style="flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden">
+        <!-- Floating Canvas Controls -->
+        <div class="canvas-toolbar" aria-label="Mind Map Canvas Controls">
+          <div class="canvas-pill">
+            <button type="button" class="btn btn-sm" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+            <button type="button" class="btn btn-sm" id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+            <span style="color:var(--border-strong)">|</span>
+            <select class="form-control" id="layoutModeSelect" style="height:30px;padding:0 8px;font-size:11.5px;font-weight:700" aria-label="Mind Map Layout Mode">
+              <option value="mindmap">🕸️ Balanced Mind Map</option>
+              <option value="tree">🌿 Horizontal Tree</option>
+              <option value="vertical">🏛️ Vertical Hierarchy</option>
+            </select>
+            <select class="form-control" id="langModeSelect" style="height:30px;padding:0 8px;font-size:11.5px;font-weight:700" aria-label="Language Display Mode">
+              <option value="both">🇬🇧+🇻🇳 EN + VI</option>
+              <option value="en">🇬🇧 English Only</option>
+              <option value="vi">🇻🇳 Vietnamese Only</option>
+            </select>
+            <select class="form-control" id="topicCefrSelect" style="height:30px;padding:0 8px;font-size:11.5px;font-weight:700" aria-label="Topic CEFR Difficulty Level">
+              <option value="A1">CEFR A1</option>
+              <option value="A2">CEFR A2</option>
+              <option value="B1">CEFR B1</option>
+              <option value="B2" selected>CEFR B2</option>
+              <option value="C1">CEFR C1</option>
+              <option value="C2">CEFR C2</option>
+            </select>
+            <button type="button" class="btn btn-sm" id="autoLayoutBtn" title="Re-align all nodes automatically">✨ Auto-Layout</button>
+            <button type="button" class="btn btn-sm" id="expandAllBtn" title="Expand all branches">Expand All</button>
+            <button type="button" class="btn btn-sm" id="collapseAllBtn" title="Collapse branches">Collapse</button>
+          </div>
+
+          <div class="canvas-status-banner" id="connectModeBanner">
+            <span>🔗 Connection Mode: Click a target node to link</span>
+            <button type="button" class="btn btn-sm" id="cancelConnectBtn" style="height:22px;padding:0 7px">Cancel</button>
+          </div>
+
+          <div class="canvas-pill">
+            <span id="topicValidationBadge" class="topic-status-pill complete" title="Mind map structural validation status">✓ Complete</span>
+            <button type="button" class="btn btn-sm btn-primary" id="openAnswerGenBtn" title="Generate Speaking & Writing answers from selected branches">🎙️✍️ Generate Answer</button>
+            <button type="button" class="btn btn-sm btn-icon" id="zoomOutBtn" title="Zoom Out" aria-label="Zoom Out">−</button>
+            <span id="zoomPercentLabel" style="font-size:11.5px;font-weight:800;min-width:44px;text-align:center">100%</span>
+            <button type="button" class="btn btn-sm btn-icon" id="zoomInBtn" title="Zoom In" aria-label="Zoom In">＋</button>
+            <button type="button" class="btn btn-sm" id="zoomFitBtn" title="Center and Fit Mind Map">⊡ Fit</button>
+            <button type="button" class="btn btn-sm" id="focusModeBtn" title="Toggle Full-Screen Focus Mode">⛶ Focus</button>
+          </div>
+        </div>
+
+        <!-- Pan & Zoom Canvas Viewport -->
+        <div class="mindmap-viewport" id="mmViewport" role="tree" aria-label="Interactive Vocabulary Mind Map Canvas">
+          <div class="mindmap-transform-layer" id="mmTransformLayer">
+            <svg class="mindmap-svg-layer" id="mmSvgLayer" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="mindmap-nodes-layer" id="mmNodesLayer"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Canvas Legend & Status -->
+        <div class="canvas-footer">
+          <div class="canvas-pill legend-group">
+            <span class="legend-item"><span style="color:#16a34a;font-weight:800">🟢 Advantages</span></span>
+            <span class="legend-item"><span style="color:#dc2626;font-weight:800">🔴 Disadvantages</span></span>
+            <span class="legend-item">📌 Claim · 💡 Why · 📖 Example · 🎯 Result</span>
+            <span class="legend-item"><span class="mm-status-dot" data-status="known"></span> Known</span>
+            <span class="legend-item"><span class="mm-status-dot" data-status="learning"></span> Learning</span>
+            <span class="legend-item"><span class="mm-status-dot" data-status="difficult"></span> Difficult</span>
+          </div>
+          <div class="canvas-pill" style="font-size:11.5px;color:var(--ink-muted);font-weight:700">
+            <span id="saveStatusBadge">Auto-saved</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: Flashcards Studio -->
+      <section class="studio-view" id="flashcardsStudioView" aria-label="Flashcards Practice">
+        <div id="flashcardsViewContent"></div>
+      </section>
+
+      <!-- View 3: Quiz Studio -->
+      <section class="studio-view" id="quizStudioView" aria-label="Vocabulary Quiz Studio">
+        <div id="quizViewContent"></div>
+      </section>
+
+      <!-- View 4: Spaced Repetition & Progress -->
+      <section class="studio-view" id="srsStudioView" aria-label="Spaced Repetition Dashboard">
+        <div id="srsViewContent"></div>
+      </section>
+
+      <!-- View 5: VSTEP Answer Outlines -->
+      <section class="studio-view" id="outlinesStudioView" aria-label="VSTEP Answer Outlines">
+        <div id="outlinesViewContent"></div>
+      </section>
+
+      <!-- View 6: 14-Day B2 Study Plan -->
+      <section class="studio-view" id="planStudioView" aria-label="14-Day VSTEP Study Plan">
+        <div id="planViewContent"></div>
+      </section>
+
+      <!-- View 7: Shadowing & Dictation Studio -->
+      <section class="studio-view" id="shadowingStudioView" aria-label="Shadowing and Dictation Studio">
+        <div id="shadowingViewContent"></div>
+      </section>
+
+    </main>
+
+    <!-- Right Panel: Vocabulary Details & Learning Inspector -->
+    <aside class="inspector-right" id="rightInspector" aria-label="Vocabulary Details and Learning Actions">
+      <div class="inspector-header">
+        <span class="sidebar-title">Vocabulary Inspector</span>
+        <span style="font-size:11px;color:var(--ink-muted)">Context & SRS</span>
+      </div>
+      <div class="inspector-scroll" id="inspectorContent"></div>
+    </aside>
+
+  </div>
+
+  <!-- ====================================================================
+       Modal 1: Add / Edit Vocabulary Node
+       ==================================================================== -->
+  <div class="modal-backdrop" id="nodeModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="nodeModalTitle">
+    <form class="modal-dialog" id="nodeForm" novalidate>
+      <h2 id="nodeModalTitle">Edit Vocabulary Node</h2>
+      <p style="margin:0;color:var(--ink-muted);font-size:12.5px">Learn vocabulary in context with pronunciation, examples, collocations, and grammar notes.</p>
+      <div id="nodeModalError" style="color:var(--accent-coral);font-size:12.5px;font-weight:700;margin-top:8px"></div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="fNodeTitle">English Word / Phrase *</label>
+          <input type="text" id="fNodeTitle" class="form-control" maxlength="140" required placeholder="e.g. reliable public transport" />
+        </div>
+        <div class="form-group">
+          <label for="fNodeVi">Vietnamese Translation</label>
+          <input type="text" id="fNodeVi" class="form-control" maxlength="160" placeholder="e.g. giao thông công cộng đáng tin cậy" />
+        </div>
+
+        <div class="form-group">
+          <label for="fNodeIpa">IPA Pronunciation</label>
+          <input type="text" id="fNodeIpa" class="form-control" maxlength="80" placeholder="e.g. /rɪˈlaɪəbl/" />
+        </div>
+        <div class="form-group">
+          <label for="fNodePos">Part of Speech</label>
+          <select id="fNodePos" class="form-control">
+            <option value="noun">noun</option>
+            <option value="verb">verb</option>
+            <option value="adjective">adjective</option>
+            <option value="adverb">adverb</option>
+            <option value="phrase">phrase</option>
+            <option value="collocation">collocation</option>
+            <option value="idiom">idiom</option>
+            <option value="structure">structure</option>
+            <option value="category">category</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="fNodeLevel">CEFR Level</label>
+          <select id="fNodeLevel" class="form-control">
+            <option value="A1">A1 · Beginner</option>
+            <option value="A2">A2 · Elementary</option>
+            <option value="B1">B1 · Intermediate</option>
+            <option value="B2">B2 · Upper-Intermediate</option>
+            <option value="C1">C1 · Advanced</option>
+            <option value="C2">C2 · Mastery</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="fNodeTone">Branch Color Category</label>
+          <select id="fNodeTone" class="form-control">
+            <option value="blue">Blue · Core / Policy</option>
+            <option value="mint">Mint · Benefits / Positive</option>
+            <option value="coral">Coral · Drawbacks / Challenges</option>
+            <option value="gold">Gold · Examples / Travel</option>
+            <option value="purple">Purple · Academic / Tech</option>
+            <option value="rose">Rose · Family / Lifestyle</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label for="fNodeTag">Semantic Tag</label>
+          <select id="fNodeTag" class="form-control">
+            <option value="vocab">Vocabulary / Expression</option>
+            <option value="pro">Advantage / Benefit (+)</option>
+            <option value="con">Disadvantage / Drawback (−)</option>
+            <option value="step">Step / Example Cue</option>
+            <option value="structure">Grammar / Speaking Structure</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label for="fNodeNote">English Definition / Memory Cue</label>
+          <textarea id="fNodeNote" class="form-control" rows="2" placeholder="Clear definition or how to use this phrase in VSTEP Speaking & Writing…"></textarea>
+        </div>
+
+        <div class="form-group full">
+          <label for="fNodeExEn">Example Sentence (English)</label>
+          <input type="text" id="fNodeExEn" class="form-control" placeholder="e.g. Reliable public transport can cut car use and improve urban health." />
+        </div>
+        <div class="form-group full">
+          <label for="fNodeExVi">Example Translation (Vietnamese)</label>
+          <input type="text" id="fNodeExVi" class="form-control" placeholder="e.g. Giao thông công cộng đáng tin cậy có thể giảm việc dùng ô tô..." />
+        </div>
+
+        <div class="form-group full">
+          <label for="fNodeColloc">Collocations (comma-separated)</label>
+          <input type="text" id="fNodeColloc" class="form-control" placeholder="e.g. expand public transport, affordable public transport" />
+        </div>
+        <div class="form-group">
+          <label for="fNodeSyn">Synonyms (comma-separated)</label>
+          <input type="text" id="fNodeSyn" class="form-control" placeholder="e.g. mass transit, public transit" />
+        </div>
+        <div class="form-group">
+          <label for="fNodeAnt">Antonyms (comma-separated)</label>
+          <input type="text" id="fNodeAnt" class="form-control" placeholder="e.g. private vehicles" />
+        </div>
+
+        <div class="form-group full">
+          <label for="fNodeGrammar">Grammar & Common Mistakes Note</label>
+          <input type="text" id="fNodeGrammar" class="form-control" placeholder="e.g. 'transport' is uncountable in British English." />
+        </div>
+
+        <!-- Mandatory 4-Node Argument Structure Section (Claim -> Why -> Example -> Result) -->
+        <div class="cwer-modal-section" id="cwerModalSection" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong style="font-size:12.5px">Mandatory 4-Node Argument Structure (Claim → Why → Example → Result)</strong>
+            <button type="button" class="btn btn-sm btn-primary" id="autoFillCwerBtn">✨ Auto-Fill 4 Nodes</button>
+          </div>
+          <div class="form-grid" style="margin-top:4px">
+            <div class="form-group">
+              <label for="fCwerClaimEn">📌 Claim (English) *</label>
+              <textarea id="fCwerClaimEn" class="form-control" rows="2" placeholder="Clear affirmative statement expressing the main argument…"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="fCwerClaimVi">📌 Claim (Vietnamese) *</label>
+              <textarea id="fCwerClaimVi" class="form-control" rows="2" placeholder="Bản dịch tiếng Việt của luận điểm…"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="fCwerWhyEn">💡 Why (English) *</label>
+              <textarea id="fCwerWhyEn" class="form-control" rows="2" placeholder="Logical explanation of why the statement is true…"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="fCwerWhyVi">💡 Why (Vietnamese) *</label>
+              <textarea id="fCwerWhyVi" class="form-control" rows="2" placeholder="Giải thích lý do bằng tiếng Việt…"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="fCwerExampleEn">📖 Example (English) *</label>
+              <textarea id="fCwerExampleEn" class="form-control" rows="2" placeholder="Specific, realistic example supporting the argument…"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="fCwerExampleVi">📖 Example (Vietnamese) *</label>
+              <textarea id="fCwerExampleVi" class="form-control" rows="2" placeholder="Ví dụ thực tế bằng tiếng Việt…"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="fCwerResultEn">🎯 Result (English Consequence) *</label>
+              <textarea id="fCwerResultEn" class="form-control" rows="2" placeholder="Consequence or impact (must not repeat the Claim)…"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="fCwerResultVi">🎯 Result (Vietnamese) *</label>
+              <textarea id="fCwerResultVi" class="form-control" rows="2" placeholder="Hệ quả / tác động bằng tiếng Việt…"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
+        <button type="button" class="btn" id="cancelNodeModalBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Node</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ====================================================================
+       Modal 2: AI & CEFR Curriculum Assistant (with Validation before Save)
+       ==================================================================== -->
+  <div class="modal-backdrop" id="aiModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal-dialog">
+      <h2 id="aiModalTitle">✨ CEFR Curriculum & AI Assistant</h2>
+      <p style="margin:0 0 10px;color:var(--ink-muted);font-size:12.5px">
+        Generate complete Topic → Advantages (3+) & Disadvantages (3+) → Claim/Why/Example/Result mind maps calibrated from A1 to C2. API keys remain strictly on the server.
+      </p>
+
+      <div id="aiStatusBanner" style="padding:8px 12px;border-radius:var(--radius-sm);font-size:12px;font-weight:700;margin-bottom:12px"></div>
+      <div id="aiModalError" style="color:var(--accent-coral);font-size:12.5px;font-weight:700;margin-bottom:8px"></div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="aiActionSelect">Task</label>
+          <select id="aiActionSelect" class="form-control">
+            <option value="enrich-node">Enrich Selected Node (Examples, Grammar & Level)</option>
+            <option value="generate-topic">Generate Full Mandatory Topic Mind Map (A1–C2)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="aiLevelSelect">Target CEFR Difficulty (A1–C2)</label>
+          <select id="aiLevelSelect" class="form-control">
+            <option value="A1">A1 · Beginner</option>
+            <option value="A2">A2 · Elementary</option>
+            <option value="B1">B1 · Intermediate</option>
+            <option value="B2" selected>B2 · VSTEP Target</option>
+            <option value="C1">C1 · Advanced</option>
+            <option value="C2">C2 · Mastery</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label for="aiTopicInput">Topic or English Expression</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="aiTopicInput" class="form-control" style="flex:1" placeholder="e.g. Education, Sustainable Tourism, Remote Work, Social Media…" />
+            <button type="button" class="btn btn-primary" id="aiRunBtn">Generate Draft</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pre-save Validation & Review Box -->
+      <div id="aiPreviewBox" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--border-subtle)">
+        <div id="aiValidationHeader" style="font-size:11.5px;font-weight:800;color:var(--accent-mint);text-transform:uppercase;margin-bottom:8px">
+          ✓ Review & Validate Before Saving
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="aiPreviewTitle">English Title / Expression *</label>
+            <input type="text" id="aiPreviewTitle" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label for="aiPreviewVi">Vietnamese Translation *</label>
+            <input type="text" id="aiPreviewVi" class="form-control" />
+          </div>
+          <div class="form-group full">
+            <label for="aiPreviewIpa">IPA / Structural Validation Summary</label>
+            <input type="text" id="aiPreviewIpa" class="form-control" />
+          </div>
+          <div class="form-group full">
+            <label for="aiPreviewNote">Definition / Generated Arguments</label>
+            <textarea id="aiPreviewNote" class="form-control" rows="3"></textarea>
+          </div>
+          <div class="form-group full">
+            <label for="aiPreviewExEn">Sample Argument / Example Sentence (EN)</label>
+            <input type="text" id="aiPreviewExEn" class="form-control" />
+          </div>
+          <div class="form-group full">
+            <label for="aiPreviewExVi">Sample Translation (VI)</label>
+            <input type="text" id="aiPreviewExVi" class="form-control" />
+          </div>
+          <div class="form-group full">
+            <label for="aiPreviewGrammar">Grammar & Coherence Check</label>
+            <input type="text" id="aiPreviewGrammar" class="form-control" />
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
+        <button type="button" class="btn" id="aiCancelBtn">Close</button>
+        <button type="button" class="btn btn-mint" id="aiApproveBtn" disabled>✓ Validate & Save to Mind Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================
+       Modal 3: Speaking & Writing Answer Generator from Selected Branches
+       ==================================================================== -->
+  <div class="modal-backdrop" id="answerGenModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="answerGenTitle">
+    <div class="modal-dialog modal-wide">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div>
+          <h2 id="answerGenTitle">🎙️✍️ Speaking & Writing Answer Generator</h2>
+          <p style="margin:0;color:var(--ink-muted);font-size:12.5px">Select Advantages and/or Disadvantages branches to synthesize cohesive VSTEP Speaking and Writing answers with Vietnamese translations and collocations.</p>
+        </div>
+        <button type="button" class="btn btn-sm" id="answerGenCloseTopBtn" aria-label="Close">×</button>
+      </div>
+
+      <div class="form-grid" style="margin-top:12px">
+        <div class="form-group">
+          <label for="answerGenBranchFilter">Branch Quick Preset</label>
+          <select id="answerGenBranchFilter" class="form-control">
+            <option value="both">Both Advantages + Disadvantages</option>
+            <option value="advantages">🟢 Advantages Only</option>
+            <option value="disadvantages">🔴 Disadvantages Only</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="answerGenLevelSelect">Target CEFR Level</label>
+          <select id="answerGenLevelSelect" class="form-control">
+            <option value="A1">A1 · Beginner</option>
+            <option value="A2">A2 · Elementary</option>
+            <option value="B1">B1 · Intermediate</option>
+            <option value="B2" selected>B2 · Upper-Intermediate</option>
+            <option value="C1">C1 · Advanced</option>
+            <option value="C2">C2 · Mastery</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Select Arguments to Include</label>
+          <div class="arg-checklist" id="answerGenArgList"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn btn-sm btn-primary" id="answerGenTabSpeaking">🎙️ Speaking Answer</button>
+          <button type="button" class="btn btn-sm" id="answerGenTabWriting">✍️ Writing Essay</button>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn btn-sm btn-mint" id="answerGenRunBtn">↻ Regenerate Answer</button>
+          <button type="button" class="btn btn-sm" id="answerGenSpeakBtn">🔊 Listen (TTS)</button>
+          <button type="button" class="btn btn-sm" id="answerGenCopyBtn">📋 Copy</button>
+          <button type="button" class="btn btn-sm" id="answerGenSaveOutlineBtn">📝 Send to Outlines</button>
+        </div>
+      </div>
+
+      <div id="answerGenMeta" style="font-size:11.5px;font-weight:700;color:var(--ink-muted);margin-bottom:6px"></div>
+      <div class="answer-pane" id="answerGenOutputEn"></div>
+      <div class="answer-pane" id="answerGenOutputVi" style="margin-top:8px;color:var(--accent-mint);font-weight:600"></div>
+
+      <div style="margin-top:10px">
+        <span class="inspector-label">Highlighted Vocabulary & Collocations Used</span>
+        <div class="chip-list" id="answerGenVocabList" style="margin-top:6px"></div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:14px">
+        <button type="button" class="btn" id="answerGenCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Status Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Modular Application Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/srs.js"></script>
+  <script src="js/shadowing.js"></script>
+  <script src="js/tts.js"></script>
+  <script src="js/mindmap.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Local / agent / private directories
+.aws/
+.agents/
+.codex/
+skills/
+
+# Environment & OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+
+# Node & build artifacts
+node_modules/
+_site/

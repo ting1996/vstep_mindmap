@@ -1,0 +1,3 @@
+kittenml
+soundfile
+numpy
